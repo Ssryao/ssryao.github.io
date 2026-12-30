@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e4f7f5"><title>奶蛙的主页</title>
+<meta name="description" content="奶蛙的个人主页，记录机械臂抓放、模拟赛车、毛概研习室和电力电子技术研习室，分享电力电子技术、模式识别导论等学科的复习讲义和笔记。">
+<meta property="og:title" content="奶蛙的主页">
+<meta property="og:description" content="奶蛙的个人主页，记录机械臂抓放、模拟赛车、毛概研习室和电力电子技术研习室，分享电力电子技术、模式识别导论等学科的复习讲义和笔记。">
+<meta property="og:type" content="website">
+<link rel="icon" href="naiwa.webp">
+<link rel="stylesheet" href="style.css?v=56b04645670b">
+<link rel="stylesheet" href="spring.css?v=940c638ecb23">
+<link rel="stylesheet" href="notebook.css?v=17d67a86eed2">
+<link rel="stylesheet" href="lab.css?v=7c99d33b0788">
+<link rel="stylesheet" href="life.css?v=371f69aa364a">
+<link rel="stylesheet" href="guest.css?v=c784b83064c3">
+<link rel="stylesheet" href="courses.css?v=c0bf4364d52c">
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
+ <filter id="paper" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -10 -10 -10 30 0"/></filter>
+</defs></svg>
+<div id="app"></div>
+<dialog aria-labelledby="dialogtitle"></dialog>
+<div id="toast" role="status"></div>
+<script type="application/json" id="seed">{
+  "profile": {
+    "name": "奶蛙",
+    "english": "Naiwa",
+    "intro": "在调参数，也在等球搭子。",
+    "mottos": [
+      "我没发呆，我在验算。",
+      "再看一题就去打球。",
+      "在看书，也在等球搭子。",
+      "今天的高远球，够远了。",
+      "代码跑了，我也去跑两圈。",
+      "球没过网，消息收到了。",
+      "能接住球，没接住早八。",
+      "球可以出界，数组不行。",
+      "先别翻页，我快想通了。",
+      "球拍在包里，心在场上。",
+      "我在想，刚才想到哪了？",
+      "今天也在努力减小误差。",
+      "这一拍，主打出其不意。",
+      "奶蛙在此，有球必应。",
+      "最后一局，今天第三次。"
+    ],
+    "bio": "你好，我是奶蛙，一名喜欢折腾机器人和自动控制的本科生。我喜欢把课上学到的东西写成程序，看看机械臂能不能稳稳放下方块，赛车能不能在入弯前收住速度。\n期末复习时，我还给自己做了两个刷题网站。这里放着我的课程项目和学习笔记。要是我没在电脑前，大概是去打羽毛球了。"
+  },
+  "items": [
+    {
+      "id": "dofbot",
+      "tag": "机器人学",
+      "title": "DOFBOT 机械臂抓取与放置",
+      "stack": "Python · PyBullet",
+      "summary": "让五轴机械臂在仿真中夹起一块 3 厘米的小方块，平移 20 厘米，再轻轻放下。",
+      "body": "夹爪到了目标坐标，方块就一定在目标位置吗？这里有个小麻烦，夹住方块时，它的中心和夹爪的工具中心通常有一点偏移。\n\n## 从关节角到指尖\n\n我用改进 DH 法建立五个关节的模型，再反过来求解每个目标位姿需要的关节角。为了让相邻动作连贯，我把上一步的关节角作为下一步求解的起点，在路点之间用五次多项式做平滑插值。\n\n## 什么时候松手\n\n仿真里，方块靠指尖接触和摩擦力被夹住。等两侧指尖都接触物块后再抬起，搬运途中测量方块中心相对夹爪的偏移，把这段偏移补到落点里。等桌面托住方块，夹爪才打开。\n\n## 一次标准场景的结果\n\n这次仿真里，方块最终的水平位置和目标相差约 2.46 毫米。松爪以后还要继续观察位置、倾角和速度，确认它真的停稳了。这是单次仿真结果，不能据此推断实物机械臂的精度。",
+      "kind": "project"
+    },
+    {
+      "id": "torcs",
+      "tag": "自动控制",
+      "title": "CyberTORCS 赛车循迹与弯道控速",
+      "stack": "C++ · Stanley",
+      "summary": "用赛道中线修正方向，再看前方最急的弯，决定什么时候该减速。",
+      "body": "车头正对前方时，车身也可能偏在赛道的一边。反过来，车身刚好压着中线，车头却可能已经朝向了弯外。只看其中一个量，都容易漏掉另一种偏差。\n\n## 方向盘看两个误差\n\n我用 Stanley 方法同时考虑车头朝向和到中线的横向距离。相同的横向偏差下，速度越大，距离项带来的转向修正就越小。\n\n## 过弯前先看远一点\n\n沿着前方中线，每隔 10 个采样点取一个点，用三个点估算转弯半径。向前滑动取样窗口，把最小半径作为这一段路的参考，再从四档目标速度里选一档。\n\n下方可以试试程序里的分档规则。拖动滑块，观察半径刚好越过 100、150 和 300 时的变化。这里用的是仿真程序的数值。",
+      "kind": "project"
+    },
+    {
+      "id": "practice",
+      "tag": "网页工具",
+      "title": "毛概研习室",
+      "stack": "Web · GitHub Pages",
+      "url": "https://ssryao.github.io/maogai-practice/",
+      "summary": "把 391 道题做成一个随手能打开的练习站。零碎时间刷一组题，考前也能完整模拟 90 分钟。",
+      "body": "复习时，选择题很容易知道自己错在哪儿，大题却常常是看完答案觉得都会，真写起来又漏掉一半。所以我把做题和看答案分成了两步。\n\n## 短练习和整套卷\n\n可以按章节或题型挑题，换一组时优先抽没练过的题。想完整做一遍就开一套 90 分钟的模拟卷，交卷后客观题自动批改。\n\n## 把漏掉的要点找出来\n\n主观题先自己写，交卷后再逐条对照参考要点给自己打分。做错的客观题会进错题本，重做答对后自动移出。想留着反复看的题也可以单独收藏。",
+      "kind": "project"
+    },
+    {
+      "id": "powerquiz",
+      "tag": "网页工具",
+      "title": "电力电子技术研习室",
+      "stack": "Web · GitHub Pages",
+      "url": "https://ssryao.github.io/power-electronics/",
+      "summary": "40 道电力电子技术复习题，配有电路图和波形解析。可以按章节练习，也可以限时做一套模拟卷。",
+      "body": "从 Buck、Boost 的电流波形到三相逆变器的线电压，先在纸上画一遍，再对照图解检查开关状态、极性和计算过程。\n\n## 章节练习和模拟考试\n\n两套 120 分钟的模拟卷，共 28 道题，另有 12 道专项练习。单选和填空自动判分，简答和计算题可以对照解析自评。\n\n错题、收藏和进度保存在当前浏览器里。",
+      "kind": "project"
+    },
+    {
+      "id": "pid",
+      "tag": "自动化仪表",
+      "term": "大三上",
+      "title": "从两次波峰读懂 PID 整定",
+      "summary": "用一次仿真的读数，比较 P、PI 和 PID 的阶跃响应。",
+      "body": "## 先从示波器上读两个数\n\n这次仿真的对象是一阶惯性环节加纯滞后，时间常数为 5 秒，滞后为 0.2 秒。只开比例控制，增益取 40，输出出现近似等幅振荡。找两个相邻的同向波峰，读到 91.820 秒和 92.610 秒。\n\n临界周期 Tᵤ ≈ 92.610 − 91.820 = 0.790 秒。相邻一峰一谷之间只有约半个周期，读图时要先看清楚。\n\n## 从周期算回控制参数\n\n沿用这次实验的稳定边界法，取 Tᵤ ≈ 0.8 秒。PID 的积分时间取 0.50 Tᵤ，得到 0.40 秒。微分时间取 0.125 Tᵤ，得到 0.10 秒。\n\n这里还容易混淆比例度和比例增益。按本次实验的归一化定义，临界比例度为 1/40 = 0.025，写成百分数是 2.5%。\n\n## 把三条响应放在一起看\n\nP 控制很快稳定下来，但最终值低于设定值。加入积分后，PI 把稳态偏差消掉了，代价是第一次冲得更高，回摆也更明显。在这组参数下，PID 的超调更小，振荡也更快衰减。\n\n读另一组曲线时，可以先遮住图例，分别标出最终值、第一次峰值和进入稳定范围的时间，再判断是哪一组参数。以上比较只针对本次仿真。",
+      "kind": "file",
+      "filename": "从两次波峰读懂 PID 整定.md",
+      "asset": "pid",
+      "size": 1265,
+      "scene": "实验复盘 · 用波峰数据练习整定",
+      "order": 1
+    },
+    {
+      "id": "july",
+      "tag": "概率统计",
+      "term": "大二上",
+      "title": "两个七月差了几度？一次 Welch t 检验",
+      "summary": "从 62 个日最高气温读数算到均值差，再看这个差值能说明什么。",
+      "body": "## 先把比较对象说清楚\n\n样本来自上海 2015 年和 2025 年两个七月，每组各有 31 个日最高气温。先把每一天的最高温取平均，得到的是“日最高气温的月平均值”，和月内最高的那一天是两个量。\n\n2015 年 7 月，均值 30.29 ℃，样本标准差 4.53 ℃。\n2025 年 7 月，均值 33.10 ℃，样本标准差 2.59 ℃。\n用未舍入的均值相减，后一个七月高出约 2.81 ℃。\n\n## 怎样衡量差异\n\n两组数据的离散程度不同。这里把每天的读数近似当作独立观测，用不要求两组总体方差相同的 Welch 双样本 t 检验，检验两组总体均值相等的假设。\n\n均值差的标准误 SE = √(s₁²/n₁ + s₂²/n₂) ≈ 0.94 ℃。用原始数据计算，t ≈ 2.99，双侧 p ≈ 0.0044。按这套模型，在 5% 的显著性水平下可以拒绝均值相等的假设。\n\n## 结论停在哪里\n\n连续几天的气温常常彼此相关，一轮热浪可能同时推高多个读数。独立性假设如果不成立，标准误和 p 值就需要重新评估。只比较两个七月，也不足以推断十年间的长期气候趋势。",
+      "series": [
+        [
+          25,
+          29,
+          30,
+          24,
+          24,
+          22,
+          23,
+          26,
+          28,
+          29,
+          25,
+          27,
+          33,
+          34,
+          32,
+          30,
+          28,
+          28,
+          31,
+          31,
+          31,
+          30,
+          31,
+          33,
+          34,
+          35,
+          36,
+          38,
+          38,
+          37,
+          37
+        ],
+        [
+          36,
+          36,
+          34,
+          36,
+          37,
+          37,
+          34,
+          34,
+          33,
+          33,
+          29,
+          30,
+          33,
+          35,
+          36,
+          36,
+          36,
+          33,
+          33,
+          33,
+          32,
+          33,
+          34,
+          32,
+          32,
+          28,
+          30,
+          31,
+          31,
+          27,
+          32
+        ]
+      ],
+      "kind": "file",
+      "filename": "两个七月差了几度？一次 Welch t 检验.md",
+      "asset": "july",
+      "size": 1845,
+      "scene": "例题练习 · 判断两组均值差异",
+      "order": 1
+    },
+    {
+      "id": "stack",
+      "tag": "数据结构",
+      "term": "大一下",
+      "title": "用栈把中缀表达式转成后缀",
+      "summary": "从一个带括号的算式出发，逐步跟踪运算符栈和输出。",
+      "body": "## 为什么乘号要等一等\n\n以 12 − 3 × (4 + 1) 为例。读到乘号时，右边的括号还没有算完，所以先把乘号放进栈里。要让求值顺序直接体现在输出里，就得让运算符排在它的两个操作数后面。\n\n## 四条规则\n\n遇到数字，连续读完整个数再输出。遇到左括号，直接入栈。遇到右括号，依次弹出并输出运算符，直到碰到左括号，再丢弃这对括号。\n\n遇到加、减、乘、除时，只要栈顶是优先级更高或相同的运算符，就先弹出并输出它，再把新运算符压栈。读完表达式后清空剩余运算符。这里假设输入合法，只讨论二元四则运算。\n\n## 手算一次\n\n后缀序列是 12 3 4 1 + × − 。先算 4 + 1 = 5，再算 3 × 5 = 15，最后算 12 − 15 = −3。求值时先弹出的数是右操作数，做减法和除法尤其要留意顺序。\n\n## 写成 C++ 时\n\n先判断 !ops.empty() 再访问 ops.top()。多位整数按 value = value * 10 + digit 累积。可以用 12 − 3 − 2 做回归测试，结果应该是 7，能同时检查多位数和左结合。",
+      "kind": "file",
+      "filename": "用栈把中缀表达式转成后缀.md",
+      "asset": "stack",
+      "size": 1186,
+      "scene": "例题练习 · 逐步演算入栈与出栈",
+      "order": 2
+    },
+    {
+      "id": "h",
+      "kind": "media",
+      "asset": "campus",
+      "title": "傍晚的操场",
+      "tag": "照片",
+      "filename": "傍晚的操场.webp",
+      "sample": true,
+      "size": 178244
+    },
+    {
+      "id": "j",
+      "kind": "media",
+      "asset": "ride",
+      "title": "湖边骑行",
+      "tag": "照片",
+      "filename": "湖边骑行.webp",
+      "sample": true,
+      "size": 489112
+    },
+    {
+      "id": "k",
+      "kind": "media",
+      "asset": "shuttle",
+      "title": "开场前",
+      "tag": "照片",
+      "filename": "开场前.webp",
+      "sample": true,
+      "size": 259108
+    },
+    {
+      "id": "l",
+      "kind": "media",
+      "asset": "notes",
+      "title": "窗边的书桌",
+      "tag": "照片",
+      "filename": "窗边的书桌.webp",
+      "sample": true,
+      "size": 230920
+    }
+  ],
+  "data": {
+    "naiwa": "naiwa.webp",
+    "dragon": "dragon.webp",
+    "pid": "pid.md",
+    "july": "july.md",
+    "stack": "stack.md",
+    "campus": "campus.webp",
+    "ride": "ride.webp",
+    "shuttle": "shuttle.webp",
+    "notes": "notes.webp"
+  },
+  "catalog": [
+    {
+      "tag": "电力电子技术",
+      "title": "期末复习图解",
+      "filename": "电力电子技术__期末复习图解.pdf",
+      "id": "power",
+      "pages": 14,
+      "summary": "功率器件、DC–DC 变换、逆变与整流，配电路图和波形图。",
+      "size": 3221767,
+      "term": "大三上",
+      "scene": "期末复习 · 对照电路图判断波形",
+      "order": 1
+    },
+    {
+      "tag": "模式识别导论",
+      "title": "经典部分讲义",
+      "filename": "模式识别导论__经典部分讲义.pdf",
+      "id": "classic",
+      "pages": 46,
+      "summary": "从线性回归到 SVM、PCA 和 GMM，包含数学推导和例题。",
+      "size": 1985642,
+      "term": "大三上",
+      "scene": "第一轮复习 · 梳理经典算法与推导",
+      "order": 1
+    },
+    {
+      "tag": "模式识别导论",
+      "title": "深度学习复习讲义",
+      "filename": "模式识别导论__深度学习复习讲义.pdf",
+      "id": "deep",
+      "pages": 23,
+      "summary": "卷积网络、循环网络、Transformer 和扩散模型，附八道练习。",
+      "size": 1469724,
+      "term": "大三上",
+      "scene": "专题复习 · 对照网络结构做练习",
+      "order": 2
+    },
+    {
+      "tag": "模式识别导论",
+      "title": "课件与讲义符号对照",
+      "filename": "模式识别导论__课件与讲义符号对照.pdf",
+      "id": "symbols",
+      "pages": 4,
+      "summary": "核对注意力、循环网络和损失函数中的符号与矩阵方向。",
+      "size": 217709,
+      "term": "大三上",
+      "scene": "做题查阅 · 核对公式和矩阵维度",
+      "order": 3
+    },
+    {
+      "tag": "数据结构",
+      "title": "数据结构思维导图",
+      "filename": "数据结构__数据结构思维导图.pdf",
+      "id": "ds-map",
+      "pages": 16,
+      "summary": "",
+      "size": 968230,
+      "term": "大一下",
+      "scene": "课后梳理 · 建立知识框架",
+      "order": 1
+    },
+    {
+      "tag": "电子技术实验",
+      "title": "考前速记",
+      "filename": "电子技术实验__考前速记.pdf",
+      "id": "lab-quick",
+      "pages": 6,
+      "summary": "",
+      "size": 3120151,
+      "term": "大二上",
+      "scene": "实验考前 · 回顾操作要点",
+      "order": 1
+    },
+    {
+      "tag": "模拟电子技术",
+      "title": "模电手写笔记",
+      "filename": "模拟电子技术__模电手写笔记.pdf",
+      "id": "analog-sheet",
+      "pages": 2,
+      "summary": "",
+      "size": 1648506,
+      "term": "大二上",
+      "scene": "考前速览 · 回看电路笔记",
+      "order": 1
+    },
+    {
+      "tag": "马克思主义基本原理",
+      "title": "知识点复习提纲",
+      "filename": "马克思主义基本原理__知识点复习提纲.pdf",
+      "id": "marx-syllabus",
+      "pages": 17,
+      "summary": "",
+      "size": 967970,
+      "term": "大二下",
+      "scene": "第一轮复习 · 梳理考点",
+      "order": 1
+    },
+    {
+      "tag": "马克思主义基本原理",
+      "title": "简答题与论述题专项_带答案",
+      "filename": "马克思主义基本原理__简答题与论述题专项_带答案.pdf",
+      "id": "marx-qa",
+      "pages": 15,
+      "summary": "",
+      "size": 179406,
+      "term": "大二下",
+      "scene": "考前自测 · 先答题再看答案",
+      "order": 2
+    },
+    {
+      "tag": "数字电子技术",
+      "title": "第1章 数字逻辑基础",
+      "filename": "数字电子技术__第1章 数字逻辑基础.pdf",
+      "id": "digital-1",
+      "pages": 3,
+      "summary": "",
+      "size": 730327,
+      "term": "大一下",
+      "scene": "预习 · 认识数字逻辑",
+      "order": 1
+    },
+    {
+      "tag": "数字电子技术",
+      "title": "第2章 数制与编码",
+      "filename": "数字电子技术__第2章 数制与编码.pdf",
+      "id": "digital-2",
+      "pages": 6,
+      "summary": "",
+      "size": 2102018,
+      "term": "大一下",
+      "scene": "基础练习 · 换算数制",
+      "order": 2
+    },
+    {
+      "tag": "数字电子技术",
+      "title": "第3章 逻辑门",
+      "filename": "数字电子技术__第3章 逻辑门.pdf",
+      "id": "digital-3",
+      "pages": 3,
+      "summary": "",
+      "size": 423019,
+      "term": "大一下",
+      "scene": "课后梳理 · 辨认逻辑门",
+      "order": 3
+    },
+    {
+      "tag": "数字电子技术",
+      "title": "第4章 布尔代数与逻辑化简",
+      "filename": "数字电子技术__第4章 布尔代数与逻辑化简.pdf",
+      "id": "digital-4",
+      "pages": 4,
+      "summary": "",
+      "size": 1543290,
+      "term": "大一下",
+      "scene": "做题练习 · 化简逻辑式",
+      "order": 4
+    },
+    {
+      "tag": "数字电子技术",
+      "title": "第5章 组合逻辑分析",
+      "filename": "数字电子技术__第5章 组合逻辑分析.pdf",
+      "id": "digital-5",
+      "pages": 3,
+      "summary": "",
+      "size": 724577,
+      "term": "大一下",
+      "scene": "例题练习 · 分析组合电路",
+      "order": 5
+    },
+    {
+      "tag": "数字电子技术",
+      "title": "第6章 加法器、编解码器与数据选择器",
+      "filename": "数字电子技术__第6章 加法器、编解码器与数据选择器.pdf",
+      "id": "digital-6",
+      "pages": 17,
+      "summary": "",
+      "size": 4560269,
+      "term": "大一下",
+      "scene": "专题复习 · 对比常用组合器件",
+      "order": 6
+    },
+    {
+      "tag": "数字电子技术",
+      "title": "第7章 锁存器、触发器与定时器",
+      "filename": "数字电子技术__第7章 锁存器、触发器与定时器.pdf",
+      "id": "digital-7",
+      "pages": 10,
+      "summary": "",
+      "size": 2827189,
+      "term": "大一下",
+      "scene": "专题复习 · 区分时序器件",
+      "order": 7
+    },
+    {
+      "tag": "数字电子技术",
+      "title": "第8章 计数器",
+      "filename": "数字电子技术__第8章 计数器.pdf",
+      "id": "digital-8",
+      "pages": 10,
+      "summary": "",
+      "size": 2634426,
+      "term": "大一下",
+      "scene": "考前自测 · 梳理计数过程",
+      "order": 8
+    },
+    {
+      "tag": "人工智能基础",
+      "title": "搜索与决策知识点导图",
+      "filename": "人工智能基础__搜索与决策知识点导图.pdf",
+      "id": "ai-map",
+      "pages": 1,
+      "summary": "",
+      "size": 404572,
+      "term": "大二下",
+      "scene": "专题复习 · 对比搜索与决策方法",
+      "order": 1
+    },
+    {
+      "tag": "量子力学",
+      "title": "考前看看",
+      "filename": "量子力学__考前看看.pdf",
+      "id": "quantum-review",
+      "pages": 11,
+      "summary": "",
+      "size": 1504291,
+      "term": "大二下",
+      "scene": "考前速览 · 查漏补缺",
+      "order": 1
+    },
+    {
+      "tag": "模式识别导论",
+      "title": "考前手推笔记",
+      "filename": "模式识别导论__考前手推笔记.pdf",
+      "id": "pr-hand",
+      "pages": 24,
+      "summary": "",
+      "size": 4468027,
+      "term": "大三上",
+      "scene": "考前自测 · 独立手推再核对",
+      "order": 4
+    }
+  ],
+  "collection": [
+    "奶蛙__奶蛙扑克牌·世界名画艺术流派（1／5）.jpg",
+    "奶蛙__自控原理.webp",
+    "奶蛙__奶黄布丁.glb",
+    "奶龙__毛线耳机.webp",
+    "奶蛙__布丁回弹.gif",
+    "奶龙__像素夜班.webp",
+    "奶蛙__薄荷小芽.glb",
+    "奶蛙__给你点赞.webp",
+    "奶龙__纸飞机.webp",
+    "奶蛙__委屈巴巴.webp",
+    "奶蛙__挥挥手.gif",
+    "奶蛙__抱肚子.webp"
+  ],
+  "collectionLabels": {},
+  "dragonTitle": "羽毛球搭子"
+}</script>
+<script src="collection.js?v=e823ba9199fc"></script>
+<script src="chat-access.js?v=f189c5f4ea5d"></script>
+<script src="notebook.js?v=9809512f62fd"></script>
+<script src="lab.js?v=5cfb5d637203"></script>
+<script src="closet.js?v=a473bc777ef9"></script>
+<script src="life.js?v=cc92d9b7e121"></script>
+<script src="guest.js?v=80e7c8d5ff76"></script>
+<script src="app.js?v=99ded9b6870e"></script>
+<script src="model.js?v=2a8c43e41b7d"></script>
+</body></html>
